@@ -1,0 +1,295 @@
+{
+ "state facilities without coordinates": "65, of which 55 located by address",
+ "state clinics left out: no primary care service": 498,
+ "registry entries left out: apartment address": 488,
+ "registry addresses not located": 316,
+ "bus frequency measured on": "2027-01-06",
+ "schools left out: level not stated": 106,
+ "restaurants left out: never inspected": 4217,
+ "public restrooms left out: closed": 102,
+ "moved onto the building": {
+  "NYS Dept of Health": {
+   "share": 0.627,
+   "median feet": 50
+  },
+  "HRSA": {
+   "share": 0.477,
+   "median feet": 0
+  },
+  "NYS Medicaid providers": {
+   "share": 0.787,
+   "median feet": 83
+  },
+  "National provider registry": {
+   "share": 0.867,
+   "median feet": 81
+  },
+  "USDA SNAP retailers": {
+   "share": 0.82,
+   "median feet": 1
+  },
+  "NYC Health restaurants": {
+   "share": 0.925,
+   "median feet": 58
+  },
+  "FDIC": {
+   "share": 0.651,
+   "median feet": 0
+  }
+ },
+ "counts": {
+  "Hospitals": {
+   "raw": 101,
+   "in city": 68,
+   "final": 62,
+   "nearby": 8
+  },
+  "Primary care clinics": {
+   "raw": 650,
+   "in city": 556,
+   "final": 546,
+   "nearby": 27
+  },
+  "Community health centers": {
+   "raw": 595,
+   "in city": 310,
+   "final": 303,
+   "nearby": 9
+  },
+  "Urgent care": {
+   "raw": 239,
+   "in city": 219,
+   "final": 219,
+   "nearby": 20
+  },
+  "Dentists": {
+   "raw": 4330,
+   "in city": 4001,
+   "final": 3999,
+   "nearby": 297
+  },
+  "Optometrists": {
+   "raw": 1453,
+   "in city": 1341,
+   "final": 1341,
+   "nearby": 101
+  },
+  "Ophthalmologists": {
+   "raw": 665,
+   "in city": 607,
+   "final": 607,
+   "nearby": 54
+  },
+  "Pharmacies": {
+   "raw": 2794,
+   "in city": 2339,
+   "final": 2338,
+   "nearby": 155
+  },
+  "Mental health clinics": {
+   "raw": 380,
+   "in city": 380,
+   "final": 380,
+   "nearby": 0
+  },
+  "Nursing homes": {
+   "raw": 247,
+   "in city": 167,
+   "final": 167,
+   "nearby": 19
+  },
+  "Subway stations": {
+   "raw": 496,
+   "in city": 496,
+   "final": 496,
+   "nearby": 0
+  },
+  "Step-free subway stations": {
+   "raw": 166,
+   "in city": 166,
+   "final": 166,
+   "nearby": 0
+  },
+  "Bus stops": {
+   "raw": 13437,
+   "in city": 13372,
+   "final": 13372,
+   "nearby": 57
+  },
+  "Frequent bus stops": {
+   "raw": 7108,
+   "in city": 7099,
+   "final": 7099,
+   "nearby": 7
+  },
+  "Commuter rail": {
+   "raw": 236,
+   "in city": 41,
+   "final": 41,
+   "nearby": 29
+  },
+  "Ferry landings": {
+   "raw": 26,
+   "in city": 26,
+   "final": 26,
+   "nearby": 0
+  },
+  "Citi Bike": {
+   "raw": 2497,
+   "in city": 2389,
+   "final": 2389,
+   "nearby": 0
+  },
+  "Child care": {
+   "raw": 2201,
+   "in city": 2194,
+   "final": 2185,
+   "nearby": 0
+  },
+  "Pre-K": {
+   "raw": 1971,
+   "in city": 1959,
+   "final": 1957,
+   "nearby": 0
+  },
+  "Elementary schools": {
+   "raw": 1622,
+   "in city": 1622,
+   "final": 1622,
+   "nearby": 0
+  },
+  "Middle schools": {
+   "raw": 728,
+   "in city": 727,
+   "final": 727,
+   "nearby": 0
+  },
+  "High schools": {
+   "raw": 751,
+   "in city": 750,
+   "final": 750,
+   "nearby": 0
+  },
+  "Special education": {
+   "raw": 192,
+   "in city": 191,
+   "final": 191,
+   "nearby": 0
+  },
+  "Colleges & universities": {
+   "raw": 155,
+   "in city": 127,
+   "final": 127,
+   "nearby": 8
+  },
+  "Trade & business schools": {
+   "raw": 426,
+   "in city": 426,
+   "final": 406,
+   "nearby": 0
+  },
+  "Supermarkets": {
+   "raw": 1559,
+   "in city": 1260,
+   "final": 1256,
+   "nearby": 76
+  },
+  "Small groceries": {
+   "raw": 5431,
+   "in city": 4917,
+   "final": 4910,
+   "nearby": 235
+  },
+  "Farmers markets": {
+   "raw": 103,
+   "in city": 102,
+   "final": 102,
+   "nearby": 0
+  },
+  "Food pantries & kitchens": {
+   "raw": 598,
+   "in city": 597,
+   "final": 550,
+   "nearby": 0
+  },
+  "Restaurants": {
+   "raw": 27373,
+   "in city": 26790,
+   "final": 26674,
+   "nearby": 0
+  },
+  "Police stations": {
+   "raw": 80,
+   "in city": 80,
+   "final": 80,
+   "nearby": 0
+  },
+  "Firehouses": {
+   "raw": 219,
+   "in city": 218,
+   "final": 218,
+   "nearby": 0
+  },
+  "Ambulance stations": {
+   "raw": 60,
+   "in city": 60,
+   "final": 51,
+   "nearby": 0
+  },
+  "Libraries": {
+   "raw": 226,
+   "in city": 226,
+   "final": 226,
+   "nearby": 0
+  },
+  "Parks": {
+   "raw": 567,
+   "in city": 567,
+   "final": 567,
+   "nearby": 0
+  },
+  "Playgrounds": {
+   "raw": 1013,
+   "in city": 1013,
+   "final": 1013,
+   "nearby": 0
+  },
+  "Community gardens": {
+   "raw": 351,
+   "in city": 351,
+   "final": 351,
+   "nearby": 0
+  },
+  "Senior centers": {
+   "raw": 306,
+   "in city": 304,
+   "final": 304,
+   "nearby": 0
+  },
+  "Community centers": {
+   "raw": 150,
+   "in city": 148,
+   "final": 144,
+   "nearby": 0
+  },
+  "Museums": {
+   "raw": 139,
+   "in city": 129,
+   "final": 124,
+   "nearby": 0
+  },
+  "Public restrooms": {
+   "raw": 998,
+   "in city": 998,
+   "final": 995,
+   "nearby": 0
+  },
+  "Banks": {
+   "raw": 1940,
+   "in city": 1374,
+   "final": 1369,
+   "nearby": 145
+  }
+ },
+ "built": "2026-12-31"
+}

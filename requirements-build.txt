@@ -1,0 +1,6 @@
+-r requirements.txt
+duckdb>=1.0
+osmium>=4
+numba>=0.60
+pytest>=8
+pytest-xdist>=3.5
