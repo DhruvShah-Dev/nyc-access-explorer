@@ -1,4 +1,6 @@
 """The seven views. Each one draws its own controls, map and numbers."""
+import html
+
 import altair as alt
 import common as c
 import geopandas as gpd
@@ -18,6 +20,8 @@ from config import (BOROUGHS, CRIME_TYPES, CRS_FT, EXTRA_LABELS, FT_PER_MILE, MA
 from people import summarize
 
 APPROX = {"Dentists", "Optometrists", "Ophthalmologists", "Urgent care", "Trade & business schools"}
+URGENT = {"Hospitals": "Not every hospital has an emergency room. In an emergency, call 911. ",
+          "Mental health clinics": "In a crisis, call or text 988. "}
 SECTOR_ICON = {"Healthcare": "local_hospital", "Transportation": "directions_subway", "Education": "school",
                "Food": "restaurant", "Safety": "local_police", "Community": "park"}
 MIN_PEOPLE = need.MIN_PEOPLE
@@ -45,17 +49,17 @@ def cut_off(access):
 
 
 def pickers(ask_run_by=True):
-    a, b = st.columns([1.3, 1.25])
-    name = a.segmented_control("Sector", list(SECTORS), default="Healthcare", required=True, key="sector",
+    a = b = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center")
+    name = a.segmented_control("Sector", list(SECTORS), default="Healthcare", required=True, key="sector", label_visibility="collapsed",
                                format_func=lambda s: f":material/{SECTOR_ICON[s]}: {s}")
     borough = c.borough_picker(b)
     sector = SECTORS[name]
-    t1, t2 = st.columns([2.2, 1]) if name == "Education" and ask_run_by else (st, st)
-    kind = t1.pills("Type", sector["types"], default=sector["types"][0], required=True, key=f"type_{name}")
+    t1 = t2 = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center")
+    kind = t1.pills("Type", sector["types"], default=sector["types"][0], required=True, key=f"type_{name}", label_visibility="collapsed")
     run_by = "All"
     if kind in SCHOOLS and ask_run_by:
-        run_by = t2.segmented_control("Run by", ["All", "Public", "Charter", "Private"], default="All", required=True, key="run_by")
-    c.style(sector["ramp"][3], sector["ramp"][3])
+        run_by = t2.segmented_control("Run by", ["All", "Public", "Charter", "Private"], default="All", required=True, key="run_by", label_visibility="collapsed")
+    c.style(sector["ramp"])
     return sector, borough, kind, run_by
 
 
@@ -73,13 +77,11 @@ def access_view():
         hoods = roll_up(area, ["neighborhood", "borough"])
         hoods = hoods[(hoods.population >= MIN_PEOPLE) & hoods.minutes.notna()].sort_values("minutes", ascending=False).reset_index(drop=True)
         total = roll_up(area.assign(all=1), "all").iloc[0]
-        m = st.columns(3)
-        m[0].metric("Places", f"{len(shown):,}")
-        m[1].metric("Average trip", c.minutes(total.minutes))
-        m[2].metric(f"Within {how['good']} min", f"{total.pct_close:.0f}%", help="Share of residents.")
+        c.answer(f"Average {'walk' if mode == 'Walk' else 'trip'} to {kind if kind == 'Pre-K' else kind.lower()}", c.minutes(total.minutes), [
+            (f"Residents within {how['good']} min", f"{total.pct_close:.0f}%", None), (kind, f"{len(shown):,}", None)])
         c.caption("Farthest neighborhoods")
-        focus = c.hood_table(hoods, "minutes", "Minutes", "%.0f", borough, f"far_{kind}_{run_by}_{borough}_{mode}", height=282)
-        c.caption(f"Residents within {how['good']} minutes, and average trip")
+        focus = c.hood_table(hoods, "minutes", "Minutes", "%.0f", borough, f"far_{kind}_{run_by}_{borough}_{mode}", height=248, color=sector["ramp"][3])
+        c.caption(f"Within {how['good']} minutes, and average trip")
         c.bars([(b, boro.pct_close[b] / 100, f"{boro.pct_close[b]:.0f}%", c.minutes(boro.minutes[b]))
                 for b in BOROUGHS], on=borough)
     with left:
@@ -91,10 +93,10 @@ def access_view():
             c=access.nearest.where(lived, ""))
         t.attrs["ramp"] = sector["ramp"]
         c.draw([c.tract_layer(t, borough), *c.places_layers(shown, kind, grow=1.8 if focus else 1.3 if borough != c.CITY else 1)],
-               borough, focus, f"map_{kind}")
+               borough, focus, f"map_{kind}", shading=True)
         note = "Approximate list: some offices may have moved or closed. " if kind in APPROX else ""
         ride = RIDE_NOTE if mode != "Walk" else cut_off(access)
-        st.caption(f"{ride}{note}Source: {', '.join(points.source.unique())}")
+        st.caption(f"{URGENT.get(kind, '')}{ride}{note}Source: {', '.join(points.source.unique())}")
 
 
 # ---------- Need ----------
@@ -115,9 +117,9 @@ def need_view():
             hoods = hoods[hoods.borough == borough].reset_index(drop=True)
         c.caption("Highest priority: far away and most needed")
         hoods = hoods.assign(minutes=hoods.minutes.replace(np.inf, np.nan))
-        focus = c.hood_table(hoods, "priority", "Score", "%.0f", borough, f"need_{kind}_{run_by}_{borough}_{mode}", {
-            "minutes": st.column_config.NumberColumn("Min", format="%.0f", width=45),
-            "steady": st.column_config.ProgressColumn("Steady", format="%.0f%%", min_value=0, max_value=100, width=80,
+        focus = c.hood_table(hoods, "priority", "Score", "%.0f", borough, f"need_{kind}_{run_by}_{borough}_{mode}", color=sector["ramp"][3], extra={
+            "minutes": st.column_config.NumberColumn("Min", format="%.0f", width=42),
+            "steady": st.column_config.ProgressColumn("Steady", format="%.0f%%", min_value=0, max_value=100, width=66,
                                                       help="How often it stays in the city's top 10 when the score is calculated in other reasonable ways.")})
         st.caption("Need here: " + ", ".join(label(m).lower() for m in NEED[kind]))
         c.caption("Average trip by neighborhood income")
@@ -134,7 +136,7 @@ def need_view():
         t["c"] = np.where(t.priority.notna(), travel_time(t.minutes, mode) + " · need " + t.need.map("{:.0f}".format), "")
         t.attrs["ramp"] = sector["ramp"]
         shown = points[points.in_city] if borough == c.CITY else points[points.borough == borough]
-        c.draw([c.tract_layer(t, borough), *c.places_layers(shown, kind, grow=1.8 if focus else 1)], borough, focus, f"need_map_{kind}")
+        c.draw([c.tract_layer(t, borough), *c.places_layers(shown, kind, grow=1.8 if focus else 1)], borough, focus, f"need_map_{kind}", shading=True)
 
 
 # ---------- Crime ----------
@@ -228,11 +230,11 @@ def by_hour(d, ink):
 
 def crime_view():
     ramp = SECTORS["Safety"]["ramp"]
-    c.style(ramp[3], ramp[3])
-    a, b = st.columns([1.3, 1.25])
-    per = a.segmented_control("Show", ["Reports", "Per 1,000 residents"], default="Reports", required=True, key="crime_per")
+    c.style(ramp)
+    a = b = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center")
+    per = a.segmented_control("Show", ["Reports", "Per 1,000 residents"], default="Reports", required=True, key="crime_per", label_visibility="collapsed")
     borough = c.borough_picker(b)
-    kind = st.pills("Type", CRIME_TYPES, default=CRIME_TYPES[0], required=True, key="crime_type")
+    kind = st.pills("Type", CRIME_TYPES, default=CRIME_TYPES[0], required=True, key="crime_type", label_visibility="collapsed")
     d, hoods, tract_n = crime_tables(kind)
     here = d if borough == c.CITY else d[d.borough == borough]
     people = c.load()["tracts"].groupby("borough").population.sum()
@@ -250,14 +252,13 @@ def crime_view():
 
     left, right = st.columns([1.75, 1], gap="medium")
     with right:
-        m = st.columns(3)
-        m[0].metric("Reports", f"{now:,}", help="Latest 12 months")
-        m[1].metric("From year before", f"{100 * (now / before - 1):+.0f}%" if before >= 30 else "–")
-        m[2].metric("Per 1,000 residents", f"{1000 * now / total:,.1f}" if now >= total / 2000 else f"{1000 * now / total:.2f}")
+        c.answer("Reports in the latest 12 months", f"{now:,}", [
+            ("From year before", f"{100 * (now / before - 1):+.0f}%".replace("-", "−") if before >= 30 else "–", None),
+            ("Per 1,000 residents", f"{1000 * now / total:,.1f}" if now >= total / 2000 else f"{1000 * now / total:.2f}", None)])
         c.caption("Most " + ("per resident" if rate else "reports"))
         focus = c.hood_table(table, first, "Rate" if rate else "Reports", f"%.{digits(table.rate)}f" if rate else "localized", borough, f"crime_{kind}_{per}_{borough}", {
             "change": st.column_config.TextColumn("Change", width=62, help="From the year before. Left out where fewer than 30 were reported.")}
-            if known.mean() > .5 else None)
+            if known.mean() > .5 else None, height=248, color=ramp[3])
         c.caption("By borough")
         n = d[d.recent].groupby("borough", observed=True).size().reindex(BOROUGHS, fill_value=0)
         r = 1000 * n / people[BOROUGHS]
@@ -288,9 +289,9 @@ def crime_view():
         layers = [c.tract_layer(t, borough)]
         if spots is not None and len(spots):
             layers.append(c.spots_layer(spots, ramp[4]))
-        c.draw(layers, borough, focus, f"crime_map_{per}")
+        c.draw(layers, borough, focus, f"crime_map_{per}", shading=True)
         months = f"{d[d.recent].month.min():%B %Y} to {d[d.recent].month.max():%B %Y}"
-        st.caption(("Tick a neighborhood to see each location. " if spots is None else "") + f"Source: NYPD, {months}. Reports, not convictions. "
+        st.caption(("Tick a neighborhood to see each location. " if spots is None else "") + f"Source: NYPD, {months}. Reports, not convictions, and not a measure of how safe a place is. "
                    "Sex crimes are not mapped: police withhold their locations.")
     if focus:
         here = here[(here.neighborhood == focus[0]) & (here.borough == focus[1])]
@@ -314,7 +315,7 @@ def crime_view():
                 c.bars([(k, x / p.max(), f"{100 * x / p.sum():.0f}%") for k, x in p.items()])
 
 
-@st.cache_data
+@st.cache_data(ttl=3600, max_entries=50)
 def crime_nearby(x, y):
     """Reports within a quarter mile, and what the middle resident of the city has within a quarter mile."""
     d = crimes()
@@ -339,13 +340,13 @@ def summaries():
 
 
 def area_view():
-    c.style(c.SLATE["ramp"][3], c.SLATE["color"])
-    a, b = st.columns([1.3, 1.25])
+    c.style(c.SLATE["ramp"])
+    a = b = st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center")
     groups = list(dict.fromkeys(v[0] for v in MEASURES.values()))
-    group = a.segmented_control("Topic", groups, default=groups[0], required=True, key="topic")
+    group = a.segmented_control("Topic", groups, default=groups[0], required=True, key="topic", label_visibility="collapsed")
     borough = c.borough_picker(b)
     options = [k for k, v in MEASURES.items() if v[0] == group]
-    m = st.pills("Measure", options, default=options[0], required=True, format_func=label, key=f"measure_{group}")
+    m = st.pills("Measure", options, default=options[0], required=True, format_func=label, key=f"measure_{group}", label_visibility="collapsed")
 
     tracts = c.load()["tracts"]
     hoods, boro, city = summaries()
@@ -355,15 +356,15 @@ def area_view():
     hoods = hoods.sort_values(m, ascending=False).reset_index(drop=True)
     left, right = st.columns([1.75, 1], gap="medium")
     with right:
-        cols = st.columns(2)
-        cols[0].metric("New York City", show(m, city[m]))
-        if borough != c.CITY:
-            cols[1].metric(borough, show(m, boro[m][borough]))
-        c.caption(f"{label(m)}: highest to lowest")
+        here = borough != c.CITY
+        high, low = boro[m].idxmax(), boro[m].idxmin()
+        c.answer(f"{label(m)}, {borough if here else 'New York City'}", show(m, boro[m][borough] if here else city[m]),
+                 [("New York City", show(m, city[m]), None)] if here else [(f"Highest: {high}", show(m, boro[m][high]), None), (f"Lowest: {low}", show(m, boro[m][low]), None)])
+        c.caption("Highest to lowest")
         table = hoods.assign(value=hoods[m])
         f = "%.1f" if m == "eviction_rate" else "%.0f%%" if "%" in MEASURES[m][2] else "localized"
         table["value"] = table.value.round(1 if m == "eviction_rate" else 0)
-        focus = c.hood_table(table, "value", "Dollars" if m in ("income", "rent") else "Value", f, borough, f"area_{m}_{borough}")
+        focus = c.hood_table(table, "value", "Dollars" if m in ("income", "rent") else "Value", f, borough, f"area_{m}_{borough}", color=c.SLATE["ramp"][3])
         c.caption("By borough")
         c.bars([(x, boro[m][x] / boro[m].max(), show(m, boro[m][x])) for x in BOROUGHS], on=borough)
     with left:
@@ -452,24 +453,24 @@ def whatif_view():
     t, total = whatif.effect(tracts, c.load()["homes"][kind], new)
     left, right = st.columns([1.75, 1], gap="medium")
     with right:
-        c.caption(f"{pins.small(kind, 26)} One more in {name}")
-        m = st.columns(3)
-        m[0].metric("Gain a 10-min walk", f"{total['close']:,}", help="Residents who are over 10 minutes away now and would be within 10.")
-        m[1].metric("Get a shorter walk", f"{total['shorter']:,}", help="Residents who would save at least a minute.")
-        m[2].metric("Time they save", c.minutes(total["saved"]) if total["shorter"] else "–", help="Average, each way.")
-        c.caption("Best areas: most residents gaining a 10-minute walk")
+        st.markdown(f'<div class="where"><em>One more in</em> {html.escape(name)}</div>', unsafe_allow_html=True)
+        c.answer("Residents gaining a 10-minute walk", f"{total['close']:,}", [
+            ("Get a shorter walk", f"{total['shorter']:,}", "Residents who would save at least a minute."),
+            ("Time they save", c.minutes(total["saved"]) if total["shorter"] else "–", "Average, each way.")],
+            help="Residents who are over 10 minutes away now and would be within 10.")
+        c.caption("Best areas")
         spots = best_spots(kind, borough)
         table = f"spots_{kind}_{borough}_{st.session_state.get('picks', 0)}"
-        st.dataframe(spots[["close", "neighborhood"] + (["borough"] if borough == c.CITY else [])], hide_index=True, height=388, width="stretch",
+        st.dataframe(spots[["close", "neighborhood"] + (["borough"] if borough == c.CITY else [])], hide_index=True, height=318, width="stretch",
                      on_select=lambda: set_spot(table, kind), selection_mode="single-row", key=table, column_config={
-                         "close": st.column_config.NumberColumn("Residents", format="localized", width=70),
-                         "neighborhood": st.column_config.TextColumn("Neighborhood", width=225), "borough": "Borough"})
-        st.text_input("Or try an address", key="try_address", on_change=set_address, placeholder="Street number, street, borough")
+                         "close": st.column_config.ProgressColumn("Residents", format="localized", min_value=0, max_value=int(spots.close.max()) or 1, color=sector["ramp"][3], width=120),
+                         "neighborhood": st.column_config.TextColumn("Neighborhood", width=190), "borough": st.column_config.TextColumn("Borough", width=85)})
+        st.text_input("Or try an address", key="try_address", on_change=set_address, placeholder="Or try an address", icon=":material/search:", label_visibility="collapsed")
         if st.session_state.get("no_match"):
             st.info("No match in New York City.")
     with left:
         ramp = ["#d5ecd9", "#9fd3a9", "#55ab68", "#1f7a3a"]
-        c.legend(ramp, ["1–5 min saved", "5–10", "10–20", "Over 20"], kind, "No change", extra=f"<span>{pins.small(pins.HERE)} New place</span>")
+        c.legend(ramp, ["1–5 min saved", "5–10", "10–20", "Over 20"], kind, "No change", extra=f'<span class="pin">{pins.small(pins.HERE)}New place</span>')
         t["band"] = pd.cut(t.saved.where(~t["first"], 99).where(t.population > 0), [1, 5, 10, 20, np.inf], labels=False, right=False)
         t["a"] = t.neighborhood
         t["b"] = ["Not reachable on foot" if b == np.inf else f"{c.minutes(a) if a < np.inf else 'Not reachable'} → {c.minutes(b)}" if s >= 1 or a == np.inf
@@ -479,7 +480,7 @@ def whatif_view():
         here = pd.DataFrame([dict(lat=lat, lon=lon, name="New place", detail=kind, address=name, type=pins.HERE)])
         area = f"whatif_map_{kind}"
         c.draw([c.tract_layer(t, c.CITY, True), *c.places_layers(points, kind, grow=1.3), *c.places_layers(here, None, "new", always=True)],
-               key=area, at=(lat, lon, 12.9), on_select=lambda: set_spot(area, kind))
+               key=area, at=(lat, lon, 12.9), on_select=lambda: set_spot(area, kind), card=False)
         st.caption("Click any area to try it there. Assumes everyone uses the nearest one, on foot.")
 
 
@@ -494,12 +495,37 @@ def walks():
     return out
 
 
+def compared(here, other=None):
+    """Minutes on foot to every kind of place, here and there (another neighborhood, or the city), biggest gap first."""
+    d = pd.DataFrame([(k, v.get(here), v.get(other) if other else base) for k, (v, base) in walks().items()], columns=["type", "here", "there"])
+    return d.assign(more=d.here - d.there).sort_values("more", ascending=False, ignore_index=True)
+
+
+def gaps(d, name, title):
+    """Two dots on a line for each kind of place."""
+    at = lambda v: min(v, 60) / 60 * 100
+    rows = ""
+    for r in d.itertuples():
+        if pd.isna(r.here) or pd.isna(r.there):
+            a = "not reachable on foot" if pd.isna(r.here) else c.minutes(r.here)
+            rows += f'<div class="gap">{pins.small(r.type)}<div>{r.type}</div><small>{a}</small><b></b></div>'
+            continue
+        x, y = at(r.here), at(r.there)
+        n = round(r.more)
+        rows += (f'<div class="gap" title="{html.escape(name)} {c.minutes(r.here)}, {html.escape(title)} {c.minutes(r.there)}">{pins.small(r.type)}<div>{r.type}</div>'
+                 f'<s><u style="left:{min(x, y):.1f}%;width:{abs(x - y):.1f}%"></u><i class="o" style="left:{y:.1f}%"></i><i style="left:{x:.1f}%"></i></s>'
+                 f'<span>{r.here:.0f}</span><b class="{"far" if n > 0 else ""}">{f"{n:+d}".replace("-", "−") if n else "same"}</b></div>')
+    st.markdown(f'<div class="gapkey"><span><i></i>{html.escape(name)}</span><span><i class="o"></i>{html.escape(title)}</span></div>', unsafe_allow_html=True)
+    with st.container(height=560, border=False, key="gaps"):
+        st.markdown(rows, unsafe_allow_html=True)
+
+
 def neighborhood_view():
-    c.style(c.SLATE["ramp"][3], c.SLATE["color"])
+    c.style(c.SLATE["ramp"])
     hoods, _, city = summaries()
     hoods = hoods[hoods.population >= 1000]
-    a, b, e = st.columns([1.3, .8, .8])
-    borough = a.segmented_control("Borough", BOROUGHS, default="Queens", required=True, key="hood_borough")
+    a, b, e = st.columns([1.3, .8, .8], vertical_alignment="bottom")
+    borough = a.segmented_control("Borough", BOROUGHS, default="Queens", required=True, key="hood_borough", label_visibility="collapsed")
     name = b.selectbox("Neighborhood", sorted(hoods[hoods.borough == borough].neighborhood), key=f"hood_{borough}")
     every = sorted(zip(hoods.neighborhood, hoods.borough))
     other = e.selectbox("Compare with", [None, *[x for x in every if x != (name, borough)]], key="compare",
@@ -511,19 +537,15 @@ def neighborhood_view():
         title = f"{title}, {other[1]}"
 
     top = ["population", "income", "poverty", "under18", "over65", "no_car"]
-    for col, m in zip(st.columns(6), top):
-        col.metric(label(m), show(m, h[m]), f"{title} {show(m, o[m])}" if other or m != "population" else None, delta_color="off", delta_arrow="off")
+    vs = f" <em>and {html.escape(title)}</em>" if other else f", <em>{borough}</em>"
+    st.markdown(f'<div class="where">{html.escape(name)}{vs}</div>', unsafe_allow_html=True)
+    with st.container(key="place"):
+        for col, m in zip(st.columns(6), top):
+            col.metric(label(m), show(m, h[m]), f"{'vs' if other else title} {show(m, o[m])}" if other or m != "population" else None, delta_color="off", delta_arrow="off")
     left, right = st.columns([1.15, 1], gap="medium")
     with left:
-        d = pd.DataFrame([(k, TYPE_SECTOR[k], v.get((name, borough)), v.get(other) if other else base) for k, (v, base) in walks().items()],
-                         columns=["type", "sector", "here", "there"])
-        d["more"] = d.here - d.there
-        d = d.sort_values("more", ascending=False)
         c.caption("Minutes on foot to every kind of place")
-        st.dataframe(d, hide_index=True, height=560, width="stretch", column_config={
-            "type": "Place", "sector": "Sector", "here": st.column_config.NumberColumn(name, format="%.0f"),
-            "there": st.column_config.NumberColumn(title, format="%.0f"),
-            "more": st.column_config.NumberColumn("Difference", format="%+.0f")})
+        gaps(compared((name, borough), other), name, title)
     with right:
         rows = [(label(m), show(m, h[m]), show(m, o[m])) for m in MEASURES if m not in top]
         c.caption("About the area")
@@ -536,7 +558,7 @@ def neighborhood_view():
             with col:
                 if other:
                     c.caption(n)
-                c.draw([c.tract_layer(t, b, False)], b, (n, b), "hoodmap" if (n, b) == (name, borough) else "hoodmap_other", 300 if not other else 268)
+                c.draw([c.tract_layer(t, b, False)], b, (n, b), "hoodmap" if (n, b) == (name, borough) else "hoodmap_other", 300 if not other else 268, tools=(n, b) == (name, borough) and not other, card=False)
 
 
 # ---------- Near me ----------
@@ -562,9 +584,11 @@ def closest(lat, lon):
 
 
 def near_view():
-    c.style(c.SLATE["ramp"][3], c.SLATE["color"])
+    c.style(c.SLATE["ramp"])
     st.session_state.setdefault("address", "120-55 Queens Blvd, Queens")
-    text = st.text_input("Address", key="address")
+    with st.container(key="find"):
+        text = st.text_input("Address", key="address", icon=":material/search:", label_visibility="collapsed", placeholder="Street number, street, borough")
+        st.caption("Looked up by the city's GeoSearch service.")
     try:
         hit = find(text) if text.strip() else None
     except Exception:
@@ -576,7 +600,8 @@ def near_view():
     spots, (x, y) = closest(hit[1], hit[2])
     left, right = st.columns([1, 1.15], gap="medium")
     with left:
-        c.caption(hit[0])
+        place, _, rest = hit[0].partition(", ")
+        st.markdown(f'<div class="where">{html.escape(place.title())} <em>{html.escape(rest.removesuffix(", USA"))}</em></div>', unsafe_allow_html=True)
         me = pd.DataFrame([dict(lat=hit[1], lon=hit[2], name="You are here", detail="", address=hit[0], type="You are here")])
         close = spots[spots.minutes < 60]
         close = close.assign(detail=close.type + " · " + close.minutes.map(c.minutes) + " on foot")
@@ -590,9 +615,10 @@ def near_view():
         c.caption("Closest of each kind, on foot")
         cols = st.columns(3)
         for i, s in enumerate(["Healthcare", "Transportation", "Education", "Safety", "Food", "Community"]):
-            rows = "".join(f'<div class="near">{pins.small(r.type)}<b>{c.minutes(r.minutes)}</b><div>{r.type}<small>{r.name_ if r.minutes < np.inf else "Not reachable on foot"}</small></div></div>'
+            rows = "".join(f'<div class="near">{pins.small(r.type)}<div>{r.type}<small>{html.escape(r.name_) if r.minutes < np.inf else "Not reachable on foot"}</small></div>'
+                           f'<b class="{"" if round(r.minutes) <= 20 else "far"}">{c.minutes(r.minutes)}</b></div>'
                            for r in spots[spots.sector == s].rename(columns={"name": "name_"}).itertuples())
-            cols[i % 3].markdown(f'<div class="sec">{s}</div>{rows}', unsafe_allow_html=True)
+            cols[i % 3].markdown(f'<div class="sec"><i style="--c:{SECTORS[s]["ramp"][3]}"></i>{s}</div>{rows}', unsafe_allow_html=True)
 
 
 VIEWS = {"Access": access_view, "Need": need_view, "What if": whatif_view, "Crime": crime_view, "Area data": area_view, "Neighborhood": neighborhood_view, "Near me": near_view}

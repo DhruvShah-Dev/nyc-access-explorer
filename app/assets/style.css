@@ -1,0 +1,129 @@
+/* The look: a New York subway sign on top, colored bullets for the sectors, one big answer per screen.
+   --accent, --bright and --tint are set by common.style() for the sector on screen. */
+:root { --ink: #14171c; --soft: #5a616c; --line: #e4e6ea; --panel: #f5f6f8; --ease: cubic-bezier(.2, .7, .2, 1); }
+.block-container { padding: 0 2.25rem 2rem; max-width: 1680px; }
+[data-testid="stHeader"] { background: none; height: 0; min-height: 0; }
+[data-testid="stVerticalBlock"] { gap: .8rem; }
+[data-testid="stCaptionContainer"] { opacity: 1; color: var(--soft); }
+[data-testid="stCaptionContainer"] p { font-size: .82rem; color: var(--soft) !important; line-height: 1.45; }
+.cap { font-size: 1rem; font-weight: 700; letter-spacing: -.005em; margin: .7rem 0 0; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--bright) !important; outline-offset: 2px; }
+
+/* Sign */
+.st-key-sign { border-image: linear-gradient(#111 0 8px, #fff 8px 10px, #111 10px) fill 0 / 0 / 0 100vw; padding: 22px 0 12px; margin-bottom: .5rem; }
+[data-testid="stMarkdownContainer"]:has(> .brand, > .cap, > .where, > .sec, > .leg, > .card) { margin-bottom: 0; }
+.brand { display: flex; align-items: center; gap: 12px; color: #fff; font-size: 1.5rem; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; line-height: 1; }
+.brand svg { width: 34px; height: 34px; flex: none; }
+[aria-label="View"] { gap: 4px !important; flex-wrap: wrap; }
+[aria-label="View"] button { background: none; border: 0 !important; border-radius: 6px !important; padding: 7px 13px !important; }
+[aria-label="View"] button p { color: #c9ced6; font-size: 1.02rem; font-weight: 600; transition: color .15s; }
+[aria-label="View"] button:hover { background: #2b2f36; }
+[aria-label="View"] button:hover p, [aria-label="View"] button[aria-checked="true"] p { color: #fff; }
+
+/* Choices */
+[data-testid="stButtonGroup"] button { transition: background .15s, border-color .15s, color .15s; }
+[data-testid="stButtonGroup"] button p { font-size: .92rem; font-weight: 500; }
+[data-testid="stButtonGroup"] button:hover { border-color: var(--accent); color: var(--accent); }
+[data-testid="stButtonGroup"] button[aria-checked="true"] { background: var(--accent) !important; border-color: var(--accent) !important; }
+[data-testid="stButtonGroup"] button[aria-checked="true"] * { color: #fff !important; }
+[data-testid="stButtonGroup"] button[aria-checked="true"] p { font-weight: 600; }
+[aria-label="Sector"] { gap: 2px !important; flex-wrap: wrap; }
+[aria-label="Sector"] button { border: 1px solid transparent !important; border-radius: 99px !important; padding: 4px 13px 4px 5px !important; background: none; min-height: 40px; }
+[aria-label="Sector"] button p { font-size: .97rem; font-weight: 600; color: var(--ink); }
+[aria-label="Sector"] button:hover { background: var(--panel); }
+[aria-label="Sector"] [data-testid="stIconMaterial"] { width: 30px; min-width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff !important; font-size: 18px; background: var(--c); transition: transform .2s var(--ease); }
+[aria-label="Sector"] button:hover [data-testid="stIconMaterial"] { transform: scale(1.1); }
+[aria-label="Sector"] button[aria-checked="true"] [data-testid="stIconMaterial"] { background: #fff; color: var(--accent) !important; }
+[aria-label="Sector"] button :not(p) { overflow: visible !important; }
+[aria-label="Sector"] button span:has(> [data-testid="stIconMaterial"]) { flex: none; width: 30px; height: 30px; margin-right: 2px; }
+[aria-label="Borough"] button { padding-inline: 11px; }
+[aria-label="Type"] button, [aria-label="Measure"] button { min-height: 34px; }
+
+/* The answer */
+.st-key-answer { gap: .55rem; }
+.st-key-answer [data-testid="stMetricLabel"] p { font-size: .9rem; color: var(--soft); font-weight: 500; }
+.st-key-answer [data-testid="stMetricValue"] { font-size: 1.5rem; font-weight: 700; color: var(--ink); letter-spacing: -.01em; line-height: 1.15; padding: 0; font-variant-numeric: tabular-nums; }
+.st-key-big [data-testid="stMetricLabel"] p { font-size: 1.05rem; color: var(--ink); font-weight: 600; }
+.st-key-big [data-testid="stMetricValue"] { font-size: clamp(2.8rem, 4.2vw, 4rem); font-weight: 780; color: var(--accent); letter-spacing: -.035em; line-height: 1; }
+.st-key-place [data-testid="stMetricLabel"] p { font-size: .85rem; color: var(--soft); }
+.st-key-place [data-testid="stMetricValue"] { font-size: 1.65rem; font-weight: 720; letter-spacing: -.02em; }
+.where { font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 780; letter-spacing: -.03em; line-height: 1.05; margin: .2rem 0 .1rem; text-wrap: balance; }
+.where em { font-style: italic; font-weight: 450; color: var(--soft); letter-spacing: -.01em; }
+
+/* Bars */
+.bar { display: grid; grid-template-columns: 112px 1fr 48px 66px; gap: 10px; align-items: center; font-size: .92rem; padding: 5px 8px; margin: 0 -8px; border-radius: 6px; }
+.bar.one { grid-template-columns: 112px 1fr 72px; }
+.bar.on { background: var(--tint); font-weight: 700; }
+.bar s { display: block; height: 10px; border-radius: 3px; background: var(--panel); text-decoration: none; }
+.bar u { display: block; height: 10px; border-radius: 3px; background: var(--accent); animation: grow .7s var(--ease) both; transform-origin: left; }
+.bar span { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+.bar span + span { color: var(--soft); font-weight: 450; }
+@keyframes grow { from { transform: scaleX(0); } }
+
+/* Legend */
+.leg { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; font-size: .82rem; color: var(--soft); min-height: 30px; }
+.leg .pin { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; font-size: .9rem; }
+.leg .ramp { display: flex; }
+.leg .ramp span, .leg .none { display: block; min-width: 62px; padding-right: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.leg i { display: block; height: 8px; margin: 0 -10px 4px 0; }
+.leg .ramp span:first-child i { border-radius: 4px 0 0 4px; }
+.leg .ramp span:last-child i { border-radius: 0 4px 4px 0; margin-right: 0; }
+.leg .none i { border-radius: 4px; margin-right: 0; }
+
+/* Map */
+[class*="st-key-mapbox"] { position: relative; gap: 0; }
+[data-testid="stDeckGlJsonChart"] { border-radius: 10px; overflow: hidden; }
+.st-key-maptools { position: absolute !important; top: 12px; left: 12px; z-index: 4; width: auto !important; background: #fff; border-radius: 9px; padding: 4px; box-shadow: 0 1px 6px rgba(0, 0, 0, .22); gap: 10px !important; }
+.st-key-maptools [data-testid="stButtonGroup"] button { border: 0; min-height: 30px; padding: 3px 10px; border-radius: 6px !important; }
+.st-key-maptools [data-testid="stButtonGroup"] button p, .st-key-maptools label p { font-size: .85rem; }
+.st-key-maptools [data-testid="stCheckbox"] { padding-right: 8px; }
+[class*="st-key-card"] { position: relative; z-index: 4; flex: 0 0 auto !important; height: auto !important; margin: -84px 12px 0; width: calc(100% - 24px) !important; background: #fff; border-radius: 10px; border-left: 6px solid var(--accent); padding: 12px 16px; box-shadow: 0 4px 18px rgba(0, 0, 0, .22); animation: rise .28s var(--ease) both; }
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+.card { display: flex; gap: 14px; align-items: center; line-height: 1.35; }
+.card > div { flex: 1; min-width: 0; } .card b { font-size: 1.05rem; } .card small { display: block; color: var(--soft); font-size: .86rem; }
+.card a, [class*="st-key-card"] button { background: var(--accent); color: #fff !important; text-decoration: none; border: 0; border-radius: 99px; padding: 8px 18px; font-size: .9rem; font-weight: 650; white-space: nowrap; }
+.card a:hover, [class*="st-key-card"] button:hover { filter: brightness(.88); }
+
+/* Two places compared */
+.gapkey { display: flex; gap: 20px; font-size: .88rem; font-weight: 600; } .gapkey span { display: flex; align-items: center; gap: 7px; }
+.gap { display: grid; grid-template-columns: 22px 168px 1fr 34px 46px; gap: 0 10px; align-items: center; font-size: .92rem; font-weight: 550; padding: 7px 6px 7px 0; border-top: 1px solid var(--line); }
+.gap:hover { background: var(--panel); }
+.gap small { grid-column: 3 / 5; color: var(--soft); }
+.gap s { position: relative; height: 14px; text-decoration: none; margin: 0 8px; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; }
+.gap u { position: absolute; top: 5px; height: 4px; background: var(--bright); animation: grow .7s var(--ease) both; }
+.gap s i, .gapkey i { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--accent); box-sizing: border-box; }
+.gap s i { position: absolute; top: 0; transform: translateX(-50%); }
+.gap s i.o, .gapkey i.o { background: #fff; }
+.gap span { text-align: right; font-variant-numeric: tabular-nums; }
+.gap b { text-align: right; font-weight: 450; color: var(--soft); font-variant-numeric: tabular-nums; } .gap b.far { font-weight: 750; color: var(--ink); }
+
+/* Narrow maps hide the credit behind a button; OpenStreetMap asks for it to be seen. */
+.mapboxgl-ctrl-attrib.mapboxgl-compact { width: auto !important; margin: 0 !important; padding: 0 5px !important; border-radius: 0 !important; visibility: visible !important; }
+.mapboxgl-compact .mapboxgl-ctrl-attrib-inner { display: block !important; }
+.mapboxgl-compact .mapboxgl-ctrl-attrib-button { display: none !important; }
+
+/* Footer */
+.st-key-foot { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: .6rem; }
+.st-key-foot button p { font-size: .86rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Near me */
+.sec { display: flex; align-items: center; gap: 9px; font-size: 1.05rem; font-weight: 720; margin: .5rem 0 .25rem; }
+.sec i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.near { display: grid; grid-template-columns: 24px 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; font-weight: 600; line-height: 1.3; padding: 8px 0; border-top: 1px solid var(--line); }
+.near small { display: block; color: var(--soft); font-weight: 400; font-size: .82rem; }
+.near b { font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; } .near b.far { font-weight: 450; color: var(--soft); }
+.near img, .leg img { vertical-align: middle; }
+.st-key-find input { font-size: 1.15rem; font-weight: 550; padding-top: 11px; padding-bottom: 11px; }
+
+@media (max-width: 900px) {
+  .block-container { padding: 0 1rem 1.5rem; }
+  [aria-label="View"], [aria-label="Sector"], [aria-label="Borough"], [aria-label="Topic"], [aria-label="Type"], [aria-label="Measure"] { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 2rem); }
+  [role="radiogroup"] button { flex: none; }
+  .leg .ramp span, .leg .none { min-width: 46px; }
+  .st-key-maptools [data-testid="stButtonGroup"] button p { display: none; }
+  .st-key-answer [data-testid="stHorizontalBlock"], .st-key-place [data-testid="stHorizontalBlock"] { display: grid; grid-template-columns: 1fr 1fr; }
+  .st-key-answer [data-testid="stColumn"], .st-key-place [data-testid="stColumn"] { min-width: 0; width: auto; }
+  .gap { grid-template-columns: 22px 120px 1fr 28px 42px; }
+  .card { flex-wrap: wrap; } [class*="st-key-card"] { margin-top: -60px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

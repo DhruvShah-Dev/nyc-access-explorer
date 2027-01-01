@@ -62,7 +62,7 @@ def test_matches_a_separate_calculation(net, homes, places):
 
 def test_water_is_not_walked_on(travel, tracts, net, places):
     si = tracts[(tracts.borough == "Staten Island") & (tracts.population > 0)].geoid
-    assert np.isinf(travel[(travel["type"] == "Citi Bike") & travel.geoid.isin(si)].walk).all()
+    assert np.isinf(travel[(travel["type"] == "Bike share") & travel.geoid.isin(si)].walk).all()
     # Roosevelt Island to the Upper East Side hospitals: half a mile of river, but a long way round by Queens
     hospitals = places[places["type"] == "Hospitals"]
     x, y = 997300, 216600

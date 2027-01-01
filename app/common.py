@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import pins  # noqa: E402
 import walk  # noqa: E402
 from access import reach  # noqa: E402
-from config import BOROUGHS, CRS_FT, FT_PER_MILE, OUT, TRAVEL, TYPE_SECTOR  # noqa: E402
+from config import BOROUGHS, CRS_FT, FT_PER_MILE, OUT, SECTORS, TRAVEL, TYPE_SECTOR  # noqa: E402
 
 CITY = "All boroughs"
 GREY = "#ececec"
@@ -36,7 +36,7 @@ def _round(g):
     return {"type": g["type"], "coordinates": r(g["coordinates"])}
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner="Loading the city")
 def load():
     tracts = gpd.read_parquet(OUT / "tracts.parquet")
     shapes = json.loads(tracts[["geoid", "geometry"]].to_json())
@@ -60,14 +60,14 @@ def analyse(kind, run_by="All", mode="Walk"):
     return p, reach(d["tracts"], d["travel"], kind, run_by, mode)
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner="Loading the streets")
 def streets():
     """The walking network, and where every place sits on it."""
     net, d = walk.Streets(), load()
     return net, net.snap(d["places"].x, d["places"].y), net.snap(d["edges"].x, d["edges"].y), net.snap(d["homes"].x, d["homes"].y)
 
 
-@st.cache_data(max_entries=50, show_spinner=False)
+@st.cache_data(ttl=3600, max_entries=50, show_spinner=False)
 def walks_from(x, y):
     """Minutes on foot from one spot to every place, park edge and starting address."""
     net, *points = streets()
@@ -94,51 +94,55 @@ def travel_picker(kind, key="travel"):
     if TYPE_SECTOR[kind] == "Transportation":
         return "Walk"
     icons = {"Walk": ":material/directions_walk:", "Subway & bus": ":material/directions_bus:"}
-    return st.segmented_control("Travel by", list(TRAVEL), default="Walk", required=True, key=key, format_func=lambda m: f"{icons[m]} {m}")
+    return st.segmented_control("Travel by", list(TRAVEL), default="Walk", required=True, key=key, label_visibility="collapsed",
+                                format_func=lambda m: f"{icons[m]} {m}")
 
 
-def style(ink, color):
-    st.markdown(f"""<style>
-.block-container{{padding-top:1.4rem;padding-bottom:1rem;max-width:1700px}}
-h3{{padding:0 0 .1rem}} [data-testid="stHeader"]{{background:none}}
-[data-testid="stButtonGroup"] button:is([aria-checked="true"],[kind$="Active"]){{background:{ink}!important;border-color:{ink}!important}}
-[data-testid="stButtonGroup"] button:is([aria-checked="true"],[kind$="Active"]) *{{color:#fff!important}}
-[data-testid="stMetricValue"]{{font-size:1.5rem;color:{ink}}}
-.leg{{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:#444;align-items:center}}
-.leg i{{display:inline-block;width:20px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}}
-.leg i.dot{{width:10px;height:10px;border-radius:9px}}
-.bar{{display:grid;grid-template-columns:116px 1fr 72px;gap:10px;align-items:center;font-size:.9rem;padding:4px 6px;border-radius:5px}}
-.bar.two{{grid-template-columns:116px 1fr 44px 66px}}
-.bar.on{{background:#f4f5f7;font-weight:600}} .bar u{{display:block;height:10px;border-radius:0 4px 4px 0;background:{color}}}
-.bar span{{text-align:right;font-variant-numeric:tabular-nums}} .cap{{font-size:.95rem;font-weight:600;margin:.2rem 0 .3rem}}
-.near{{display:grid;grid-template-columns:58px 1fr;gap:2px 12px;font-size:.9rem;padding:5px 0;border-top:1px solid #eee}}
-.near b{{font-variant-numeric:tabular-nums}} .near small{{color:#666;font-size:.82rem;display:block}}
-.sec{{font-weight:600;margin:.4rem 0 .3rem;display:flex;align-items:center;gap:8px}} 
-.near img,.leg img{{vertical-align:middle}} .near{{grid-template-columns:24px 58px 1fr!important;align-items:center}}
-.card{{display:flex;gap:14px;align-items:center;border:1px solid #e3e5e8;border-radius:10px;padding:10px 16px;box-shadow:0 1px 5px rgba(0,0,0,.08)}}
-.card div{{flex:1}} .card small{{display:block;color:#666}} .card a{{background:{ink};color:#fff!important;text-decoration:none;border-radius:18px;padding:7px 16px;font-size:.9rem}}
-</style>""", unsafe_allow_html=True)
+def style(ramp):
+    """The look of the page, in the colors of the sector on screen."""
+    dots = "".join(f'[aria-label="Sector"] button:nth-of-type({i}){{--c:{v["ramp"][3]}}}' for i, v in enumerate(SECTORS.values(), 1))
+    st.html(f"<style>{(pins.ICONS.parent / 'style.css').read_text(encoding='utf-8')}"
+            f":root{{--accent:{ramp[3]};--bright:{ramp[2]};--tint:{ramp[0]}}}{dots}</style>")
+
+
+def sign(views):
+    """The header: name on the left, views on the right."""
+    with st.container(key="sign"):
+        a, b = st.columns([1, 2.6], vertical_alignment="center")
+        a.markdown('<div class="brand" role="heading" aria-level="1"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#fff"/>'
+                   '<path d="M17 6.500c-4.500 0-7.700 3.300-7.700 7.500 0 5.300 7.700 13.500 7.700 13.500s7.700-8.200 7.700-13.500c0-4.200-3.200-7.500-7.700-7.500z" fill="#111"/>'
+                   '<circle cx="17" cy="14" r="2.900" fill="#fff"/></svg>NYC Access Explorer</div>', unsafe_allow_html=True)
+        return b.segmented_control("View", list(views), default="Access", required=True, key="view", label_visibility="collapsed")
 
 
 def caption(text):
-    st.markdown(f'<div class="cap">{text}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="cap" role="heading" aria-level="2">{text}</div>', unsafe_allow_html=True)
+
+
+def answer(label, value, facts, help=None):
+    """One big number, then smaller facts: (label, value, help)."""
+    with st.container(key="answer"):
+        with st.container(key="big"):
+            st.metric(label, value, help=help)
+        for col, (name, v, h) in zip(st.columns(len(facts)), facts):
+            col.metric(name, v, help=h)
 
 
 def bars(rows, on=None):
     """rows: (label, share 0-1, text, optional second text)."""
     st.markdown("".join(
-        f'<div class="bar {"two" if len(r) > 3 else ""} {"on" if r[0] == on else ""}"><div>{r[0]}</div>'
-        f'<div><u style="width:{max(100 * r[1], .5):.1f}%"></u></div>{"".join(f"<span>{x}</span>" for x in r[2:])}</div>'
+        f'<div class="bar {"" if len(r) > 3 else "one"} {"on" if r[0] == on else ""}"><div>{r[0]}</div>'
+        f'<s><u style="width:{max(100 * r[1], .5):.1f}%"></u></s>{"".join(f"<span>{x}</span>" for x in r[2:])}</div>'
         for r in rows), unsafe_allow_html=True)
 
 
 def legend(ramp, labels, dot=None, grey="No residents", can_hide=False, extra=""):
-    d = extra + f"<span>{pins.small(dot)} {dot}</span>" if dot else ""
+    d = extra + (f'<span class="pin">{pins.small(dot)}{dot}</span>' if dot else "")
     if not st.session_state.get("shade", True) and (dot or can_hide) and not extra:
         ramp, grey = [], None
     s = "".join(f'<span><i style="background:{c}"></i>{b}</span>' for c, b in zip(ramp, labels))
-    g = f'<span><i style="background:{GREY}"></i>{grey}</span>' if grey else ""
-    st.markdown(f'<div class="leg">{d}{s}{g}</div>', unsafe_allow_html=True)
+    g = f'<span class="none"><i style="background:{GREY}"></i>{grey}</span>' if grey else ""
+    st.markdown(f'<div class="leg">{d}<div class="ramp">{s}</div>{g}</div>', unsafe_allow_html=True)
 
 
 def tract_layer(table, borough, shade=None):
@@ -218,19 +222,20 @@ def look():
     return st.session_state.get("look") or "Streets"
 
 
-def look_picker(col, shading):
+def map_tools(shading):
+    """Background and shading switches, on top of the map's corner."""
     icons = {"Streets": ":material/map:", "Satellite": ":material/satellite_alt:", "3D": ":material/apartment:"}
-    a, b = col.columns([2.3, 1], vertical_alignment="center")
     st.session_state.setdefault("look", "Streets")
     st.session_state.setdefault("shade", True)
-    a.segmented_control("Map", list(LOOKS), required=True, key="look", label_visibility="collapsed",
-                        format_func=lambda k: f"{icons[k]} {k}")
-    if shading:
-        b.toggle("Shading", key="shade")
+    with st.container(key="maptools", horizontal=True, vertical_alignment="center"):
+        st.segmented_control("Map", list(LOOKS), required=True, key="look", label_visibility="collapsed",
+                             format_func=lambda k: f"{icons[k]} {k}")
+        if shading:
+            st.toggle("Shading", key="shade")
 
 
-def draw(layers, borough=CITY, focus=None, key="map", height=640, at=None, on_select="rerun"):
-    """Add outlines and labels, pick the view, show the map, and describe the pin that was clicked."""
+def draw(layers, borough=CITY, focus=None, key="map", height=600, at=None, on_select="rerun", tools=True, shading=False, card=True):
+    """Add outlines and labels, pick the view, show the map, and describe what was clicked."""
     style_url, pitch, _ = LOOKS[look()]
     edge = load()["boroughs"]
     if borough != CITY:
@@ -254,19 +259,37 @@ def draw(layers, borough=CITY, focus=None, key="map", height=640, at=None, on_se
                                 background_padding=[5, 3], font_weight=700, font_family=pdk.types.String("Arial")))
     if look() == "3D" and (focus or at):
         zoom = max(zoom, 15)
-    picked = st.pydeck_chart(pdk.Deck(
-        layers=layers, initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, zoom=zoom, pitch=pitch,
-                                                        bearing=-18 if pitch else 0),
-        map_provider="carto", map_style=style_url, tooltip={"html": "<b>{a}</b><br>{b}<br>{c}", "style": {
-            "background": "#fff", "color": "#191919", "fontSize": "13px", "border": "none", "borderRadius": "8px",
-            "boxShadow": "0 2px 10px rgba(0,0,0,.28)", "padding": "10px 12px"}}),
-        height=height, key=key, on_select=on_select, selection_mode="single-object")
+    deck = pdk.Deck(
+        layers=layers, initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, zoom=zoom, pitch=pitch, bearing=-18 if pitch else 0),
+        map_provider="carto", map_style=style_url, tooltip={"html": "<b style='font-size:15px'>{a}</b><br>{b}<br><span style='color:#5a616c'>{c}</span>", "style": {
+            "background": "#fff", "color": "#14171c", "fontSize": "13.5px", "fontFamily": "Archivo, Arial, sans-serif", "lineHeight": "1.45",
+            "border": "none", "borderRadius": "8px", "boxShadow": "0 3px 14px rgba(0,0,0,.28)", "padding": "10px 14px"}})
+    with st.container(key=f"mapbox_{key}"):
+        if tools:
+            map_tools(shading)
+        picked = st.pydeck_chart(deck, height=height, key=key, on_select=on_select, selection_mode="single-object")
     if look() == "3D" and not (focus or at):
         st.caption("Zoom in to see the buildings.")
-    for found in picked.selection.objects.values():
-        if found and "icon" in found[0]:
-            place_card(found[0])
-            break
+    found = [x[0] for x in picked.selection.objects.values() if x]
+    if card and found:
+        with st.container(key=f"card_{key}"):
+            place_card(found[0]) if "icon" in found[0] else area_card(found[0]["properties"]) if "properties" in found[0] else None
+
+
+def open_hood(name, borough):
+    st.session_state.update({"view": "Neighborhood", "hood_borough": borough, f"hood_{borough}": name})
+
+
+def area_card(p):
+    """The clicked area, and a way to its neighborhood page."""
+    t = load()["tracts"]
+    r = t[t.geoid == p["geoid"]].iloc[0]
+    people = t.population[(t.neighborhood == r.neighborhood) & (t.borough == r.borough)].sum()
+    a, b = st.columns([3, 1.15], vertical_alignment="center")
+    lines = " · ".join(html.escape(x) for x in (p["b"], p["c"]) if x)
+    a.markdown(f'<div class="card"><div><b>{html.escape(r.neighborhood)}</b>, {r.borough}<small>{lines}</small></div></div>', unsafe_allow_html=True)
+    if people >= 1000:  # the smallest area the Neighborhood view lists
+        b.button("See neighborhood", on_click=open_hood, args=(r.neighborhood, r.borough), width="stretch")
 
 
 def place_card(p):
@@ -276,17 +299,32 @@ def place_card(p):
                 f'<a href="{link}" target="_blank" rel="noopener">Directions</a></div>', unsafe_allow_html=True)
 
 
-def hood_table(df, first, label, fmt, borough, key, extra=None, height=318):
+def hood_table(df, first, label, fmt, borough, key, extra=None, height=318, color=None):
     """Ranked neighborhoods; ticking one returns (neighborhood, borough) so the map can zoom to it."""
     cols = [first, "neighborhood"] + (["borough"] if borough == CITY else []) + list(extra or {})
+    top = float(df[first].max()) if len(df) else 1
     pick = st.dataframe(df[cols], hide_index=True, height=height, width="stretch", on_select="rerun",
                         selection_mode="single-row", key=key, column_config={
-                            first: st.column_config.NumberColumn(label, format=fmt, width=50 if extra else 70),
-                            "neighborhood": st.column_config.TextColumn("Neighborhood", width=165 if extra else 225), "borough": "Borough",
+                            first: st.column_config.ProgressColumn(label, format=fmt, min_value=0, max_value=top or 1, color=color, width=78 if extra else 120),
+                            "neighborhood": st.column_config.TextColumn("Neighborhood", width=165 if extra else 190), "borough": st.column_config.TextColumn("Borough", width=88),
                             **(extra or {})})
     sel = pick.selection.rows
     return tuple(df.loc[sel[0], ["neighborhood", "borough"]]) if sel and sel[0] < len(df) else None
 
 
 def borough_picker(col=st):
-    return col.segmented_control("Borough", [CITY, *BOROUGHS], default=CITY, required=True, key="borough")
+    return col.segmented_control("Borough", [CITY, *BOROUGHS], default=CITY, required=True, key="borough", label_visibility="collapsed")
+
+
+@st.dialog("About this app", width="large")
+def about():
+    for tab, name in zip(st.tabs(["Terms", "Privacy", "Credits"]), ("TERMS", "PRIVACY", "CREDITS")):
+        text = (OUT.parents[1] / f"{name}.md").read_text(encoding="utf-8")
+        tab.markdown(text.split("\n", 1)[1].replace("\n## ", "\n#### "))  # the tab is the title
+
+
+def footer():
+    with st.container(key="foot", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        st.caption("Estimates from public data. Not for emergencies (call 911), or for medical, legal or housing decisions. Independent: not affiliated with any agency.")
+        if st.button("Terms, privacy and credits", type="tertiary"):
+            about()

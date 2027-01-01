@@ -24,19 +24,19 @@ SECTORS = {
     },
     "Transportation": {
         "color": "#f47230",
-        "ramp": ["#fdebe1", "#fbc9ae", "#f79a68", "#d2561a", "#7f2f0a"],
+        "ramp": ["#fdebe1", "#fbc9ae", "#f79a68", "#c24c12", "#7f2f0a"],
         "types": ["Subway stations", "Step-free subway stations", "Bus stops", "Frequent bus stops",
-                  "Commuter rail", "Ferry landings", "Citi Bike"],
+                  "Commuter rail", "Ferry landings", "Bike share"],
     },
     "Education": {
         "color": "#00b894",
-        "ramp": ["#dcf6f0", "#a6e6d7", "#4fc9b0", "#0a8a70", "#064c3e"],
+        "ramp": ["#dcf6f0", "#a6e6d7", "#4fc9b0", "#087d65", "#064c3e"],
         "types": ["Child care", "Pre-K", "Elementary schools", "Middle schools", "High schools",
                   "Special education", "Colleges & universities", "Trade & business schools"],
     },
     "Food": {
         "color": "#f2a600",
-        "ramp": ["#fdf3d9", "#f9dc97", "#eeb93a", "#a87200", "#5c3e00"],
+        "ramp": ["#fdf3d9", "#f9dc97", "#eeb93a", "#996600", "#5c3e00"],
         "types": ["Supermarkets", "Small groceries", "Farmers markets", "Food pantries & kitchens", "Restaurants"],
     },
     "Safety": {
@@ -152,7 +152,7 @@ NEED = {
     "Frequent bus stops": ["no_car", "poverty", "mobility"],
     "Commuter rail": ["no_car", "density"],
     "Ferry landings": ["no_car", "density"],
-    "Citi Bike": ["no_car", "density"],
+    "Bike share": ["no_car", "density"],
     "Child care": ["under5", "poverty"],
     "Pre-K": ["under5", "poverty"],
     "Elementary schools": ["age5_11", "poverty"],

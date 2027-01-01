@@ -142,7 +142,7 @@ def transportation():
 
     k = pd.DataFrame(json.loads((RAW / "citibike.json").read_text(encoding="utf-8"))["data"]["stations"])
     k["info"] = k.capacity.astype(str) + " docks"
-    yield rows(k[k.capacity > 0], "Citi Bike", "name", "lat", "lon", "info", "", "Citi Bike")
+    yield rows(k[k.capacity > 0], "Bike share", "name", "lat", "lon", "info", "", "Public bike share feed")
 
 
 # ---------- education ----------

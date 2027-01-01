@@ -4,13 +4,16 @@
 [![Streamlit](https://img.shields.io/badge/app-Streamlit-FF4B4B.svg)](app/streamlit_app.py)
 [![GeoPandas](https://img.shields.io/badge/GIS-GeoPandas-139C5A.svg)](src/build.py)
 [![OpenStreetMap](https://img.shields.io/badge/streets-OpenStreetMap-7EBC6F.svg)](src/streets.py)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-555555.svg)](LICENSE)
 [![DuckDB](https://img.shields.io/badge/timetables-DuckDB-FFF000.svg)](src/gtfs.py)
 
 **Which New York City neighborhoods are far from the places they need most, and where would one more help the most people?**
 
 The app maps 80,450 places of 42 kinds and works out how long every census tract takes to reach each kind, on foot or by subway and bus. It combines those times with Census and health data to show where a gap matters. All of it comes from public data.
 
-[Findings](#findings) | [The seven views](#the-seven-views) | [Run it](#run-it) | [How it works](#how-it-works) | [Sources](#sources) | [Known limits](#known-limits)
+[Findings](#findings) | [The seven views](#the-seven-views) | [Run it](#run-it) | [How it works](#how-it-works) | [Sources](#sources) | [Known limits](#known-limits) | [Terms and licenses](#terms-and-licenses)
+
+> An independent project for learning and early planning, not affiliated with any agency. Not for emergencies (call 911), medical or legal advice, or decisions about a person. See the [terms](TERMS.md).
 
 ![NYC Access Explorer. A map of New York City shaded by walking time to the nearest hospital, with 62 hospitals marked.](docs/images/cover.png)
 
@@ -82,7 +85,7 @@ Every map can switch between **Streets**, **Satellite** (city aerial photos from
 | Sector | Types |
 |---|---|
 | Healthcare | Hospitals, primary care clinics, community health centers, urgent care, dentists, optometrists, ophthalmologists, pharmacies, mental health clinics, nursing homes |
-| Transportation | Subway, step-free subway, bus stops, frequent bus stops, commuter rail, ferry landings, Citi Bike |
+| Transportation | Subway, step-free subway, bus stops, frequent bus stops, commuter rail, ferry landings, bike share |
 | Education | Child care, pre-K, elementary, middle and high schools (public, charter, private), special education, colleges, trade schools |
 | Food | Supermarkets, small groceries, farmers markets, food pantries & kitchens, restaurants |
 | Safety | Police stations, firehouses, ambulance stations |
@@ -127,16 +130,18 @@ Area figures are weighted by population. For most healthcare types, supermarkets
 
 **Crime** covers the latest 12 full months, joined from two NYPD files. "Major crimes" are the NYPD's seven major felonies without rape. Rates use residents, not visitors.
 
-**Checks:** 302 automated tests cover every view and filter. Walking times match a second, separate calculation, and five well-known subway and ferry trips come out at a sensible length. City median income from the build ($80,890) is within 1% of the Census figure ($80,483), and median rent matches it ($1,821).
+**Checks:** 311 automated tests cover every view and filter. Walking times match a second, separate calculation, and five well-known subway and ferry trips come out at a sensible length. City median income from the build ($80,890) is within 1% of the Census figure ($80,483), and median rent matches it ($1,821).
 
 ## Sources
+
+Links, licenses and required notices are in [CREDITS.md](CREDITS.md).
 
 | Topic | Source |
 |---|---|
 | Population, income, housing | US Census ACS 2020–2024 |
 | Health measures | CDC PLACES 2025 |
 | Health facilities | NYS Department of Health, HRSA, national provider registry |
-| Transit | MTA timetables, NYC Ferry, Citi Bike |
+| Transit | MTA timetables, NYC Ferry, bike share stations |
 | Streets and paths | OpenStreetMap contributors (ODbL), extract by BBBike |
 | Schools and city facilities | NYC Facilities Database, US Department of Education (IPEDS 2024) |
 | Food | USDA SNAP retailers, NYC Health |
@@ -164,3 +169,16 @@ Area figures are weighted by population. For most healthcare types, supermarkets
 - **Not every pin is exact.** Between 48% and 93% of pins matched a surveyed address, depending on the source. The rest are usually on the right block.
 - `data/processed/build_report.json` lists what was left out, with counts.
 - In "Near me", the typed address is sent to the city's GeoSearch service.
+
+## Terms and licenses
+
+| | |
+|---|---|
+| Code | [MIT License](LICENSE) |
+| Data | Each source keeps its own terms: [list by file](data/processed/LICENSE.md). Files made from OpenStreetMap are under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Use of the app | [Terms](TERMS.md) and [privacy](PRIVACY.md) |
+| Credits | [Sources, notices, map styles, font and icons](CREDITS.md) |
+
+Maps in the screenshots: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://www.openmaptiles.org/), OpenFreeMap. Photos: NYC OTI 2024, USGS.
+
+To report an error or ask for a listing to be removed, [open an issue](https://github.com/DhruvShah-Dev/nyc-access-explorer/issues).

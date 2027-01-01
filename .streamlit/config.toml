@@ -1,10 +1,23 @@
 [theme]
 base = "light"
-primaryColor = "#191919"
+primaryColor = "#14171c"
 backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f5f7"
-textColor = "#191919"
+secondaryBackgroundColor = "#f3f4f6"
+textColor = "#14171c"
+linkColor = "#1f5fb8"
+font = "Archivo, 'Helvetica Neue', Arial, sans-serif"
+baseFontSize = 16
+baseRadius = "8px"
+borderColor = "#dfe2e7"
+dataframeBorderColor = "#e9ebef"
+dataframeHeaderBackgroundColor = "#ffffff"
+[[theme.fontFaces]]
+family = "Archivo"
+url = "app/static/archivo.woff2"
+weight = "400 800"
 [browser]
 gatherUsageStats = false
 [client]
 toolbarMode = "minimal"
+[server]
+enableStaticServing = true

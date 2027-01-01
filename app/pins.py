@@ -14,7 +14,7 @@ ICON = {
     "Urgent care": "defibrillator", "Dentists": "dentist", "Optometrists": "optician", "Ophthalmologists": "x-eye",
     "Pharmacies": "pharmacy", "Mental health clinics": "x-talk", "Nursing homes": "home",
     "Subway stations": "rail-metro", "Step-free subway stations": "wheelchair", "Bus stops": "bus",
-    "Frequent bus stops": "bus", "Commuter rail": "rail", "Ferry landings": "ferry", "Citi Bike": "bicycle-share",
+    "Frequent bus stops": "bus", "Commuter rail": "rail", "Ferry landings": "ferry", "Bike share": "bicycle-share",
     "Child care": "x-baby", "Pre-K": "x-blocks", "Elementary schools": "school", "Middle schools": "school",
     "High schools": "school", "Special education": "star", "Colleges & universities": "college",
     "Trade & business schools": "hardware", "Supermarkets": "grocery", "Small groceries": "convenience",

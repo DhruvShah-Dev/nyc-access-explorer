@@ -11,7 +11,7 @@ from geocode import clean_address, split_address
 
 # Sensible ranges, from what is publicly known about the city.
 RANGES = {"Hospitals": (50, 80), "Subway stations": (496, 496), "Step-free subway stations": (150, 200),
-          "Commuter rail": (38, 45), "Ferry landings": (24, 30), "Citi Bike": (2000, 2700), "Bus stops": (11000, 15000),
+          "Commuter rail": (38, 45), "Ferry landings": (24, 30), "Bike share": (2000, 2700), "Bus stops": (11000, 15000),
           "Libraries": (210, 235), "Parks": (450, 650), "Firehouses": (210, 225), "Police stations": (77, 82), "Restaurants": (22000, 30000), "Supermarkets": (900, 1500), "Pharmacies": (1900, 2900), "Nursing homes": (155, 180), "Colleges & universities": (90, 140),
           "Elementary schools": (1300, 1900), "High schools": (600, 900)}
 

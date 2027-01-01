@@ -26,7 +26,7 @@ def run(**state):
 
 
 def count(**state):
-    return int({m.label: m.value for m in run(**state).metric}["Places"].replace(",", ""))
+    return int({m.label: m.value for m in run(**state).metric}[state.get(f"type_{state['sector']}", SECTORS[state['sector']]["types"][0])].replace(",", ""))
 
 
 @pytest.mark.parametrize("sector,kind", TYPES)
@@ -63,7 +63,7 @@ def test_whatif_choices(monkeypatch):
     at = run(view="What if", spot=("area", "36081000102"))
     assert "Hunters Point" in " ".join(m.value for m in at.markdown) or "Long Island City" in " ".join(m.value for m in at.markdown)
     at.text_input(key="try_address").set_value("ok").run()
-    assert not at.exception and any("One more in City Hall" in m.value for m in at.markdown)
+    assert not at.exception and any("City Hall" in m.value for m in at.markdown)
     at.text_input(key="try_address").set_value("nowhere").run()
     assert not at.exception and at.info
     at = run(view="What if", spot=("area", "36081000102"), borough="Bronx")
@@ -72,11 +72,21 @@ def test_whatif_choices(monkeypatch):
 
 def test_compare_two_neighborhoods():
     at = run(view="Neighborhood", hood_borough="Queens", hood_Queens="Astoria (Central)", compare=("Riverdale-Spuyten Duyvil", "Bronx"))
-    d = at.dataframe[0].value
-    assert len(d) == len(TYPES) and (d.more - (d.here - d.there)).abs().max() < 1e-6
-    assert any("Riverdale" in m.delta for m in at.metric)
-    one = run(view="Neighborhood", hood_borough="Bronx", hood_Bronx="Riverdale-Spuyten Duyvil").dataframe[0].value.set_index("type").here
-    assert (one - d.set_index("type").there).abs().max() < 1e-6
+    assert sum(m.value.count('class="gap"') for m in at.markdown) == len(TYPES) and all(m.delta.startswith("vs ") for m in at.metric)
+    import views
+    a, b = ("Astoria (Central)", "Queens"), ("Riverdale-Spuyten Duyvil", "Bronx")
+    one, two = (views.compared(*x).set_index("type") for x in ((a, b), (b, a)))
+    assert len(one) == len(TYPES) and one.more.is_monotonic_decreasing
+    assert (one.here - two.there.reindex(one.index)).abs().max() == 0 and (one.more + two.more.reindex(one.index)).abs().max() < 1e-6
+
+
+def test_area_card_opens_its_neighborhood():
+    import common
+    import streamlit as st
+    st.session_state.clear()
+    common.open_hood("Astoria (Central)", "Queens")
+    chosen = {k: st.session_state[k] for k in ("view", "hood_borough", "hood_Queens")}
+    assert any("Astoria (Central)" in m.value and "where" in m.value for m in run(**chosen).markdown)
 
 
 @pytest.mark.parametrize("measure", MEASURES)
@@ -91,7 +101,7 @@ def test_each_borough(borough):
     run(view="Need", borough=borough)
     run(view="Area data", borough=borough)
     at = run(view="Neighborhood", hood_borough=borough)
-    assert len(at.dataframe[0].value) == len(TYPES)
+    assert sum(m.value.count('class="gap"') for m in at.markdown) == len(TYPES)
 
 
 @pytest.mark.parametrize("sector", SECTORS)
@@ -183,6 +193,23 @@ def test_clicks_read_their_own_widget(monkeypatch):
     for key, click in seen.values():
         click()
     assert asked == [key for key, _ in seen.values()] and len(set(asked)) == 2
+
+
+@pytest.mark.parametrize("view", ["Access", "Need", "What if", "Crime", "Area data", "Neighborhood", "Near me"])
+def test_terms_on_every_view(view):
+    at = run(view=view)
+    assert any("call 911" in c.value and "not affiliated" in c.value for c in at.caption)
+    next(b for b in at.button if b.label == "Terms, privacy and credits").click()
+    at.run()
+    assert not at.exception, at.exception
+    shown = " ".join(m.value for m in at.markdown)
+    for must in ("No warranty", "GeoSearch", "opendatacommons.org/licenses/odbl", "not endorsed or certified by the Census Bureau", "OpenMapTiles"):
+        assert must in shown
+
+
+def test_urgent_notes():
+    assert any("call 911" in c.value and "emergency room" in c.value for c in run(sector="Healthcare").caption)
+    assert any("988" in c.value for c in run(sector="Healthcare", type_Healthcare="Mental health clinics").caption)
 
 
 def test_whatif_address_outside_the_borough():
